@@ -41,6 +41,22 @@
 		return d.innerHTML;
 	}
 
+	// Escape for use inside a quoted HTML attribute (also safe as element text).
+	function escAttr( str ) {
+		if ( str === null || str === undefined ) return '';
+		return String( str )
+			.replace( /&/g, '&amp;' )
+			.replace( /</g, '&lt;' )
+			.replace( />/g, '&gt;' )
+			.replace( /"/g, '&quot;' )
+			.replace( /'/g, '&#39;' );
+	}
+
+	// Only accept plain hex colours (#abc / #aabbcc / #aabbccdd) in inline styles.
+	function safeColor( c ) {
+		return /^#[0-9a-f]{3,8}$/i.test( c || '' ) ? c : '';
+	}
+
 	function safeUrl( url ) {
 		if ( ! url ) return '#';
 		try {
@@ -77,10 +93,11 @@
 
 	function categoryPillSpan( cat ) {
 		if ( ! cat ) return '';
-		var style = cat.color
-			? ' style="background-color:' + cat.color + ';color:' + ceTextColorFor( cat.color ) + ';"'
+		var col   = safeColor( cat.color );
+		var style = col
+			? ' style="background-color:' + col + ';color:' + ceTextColorFor( col ) + ';"'
 			: '';
-		return '<span class="ce-category-tag ce-category-tag--badge"' + style + '>' + decodeEntities( cat.name ) + '</span>';
+		return '<span class="ce-category-tag ce-category-tag--badge"' + style + '>' + escHtml( decodeEntities( cat.name ) ) + '</span>';
 	}
 
 	// Combined featured + category pill row for one side (above|below) of the title.
@@ -294,13 +311,13 @@
 
 	function renderField( key, event, context ) {
 		const meta  = event.event_meta || {};
-		const title = decodeEntities( ( event.title && event.title.rendered ) || '' );
+		const title = escAttr( decodeEntities( ( event.title && event.title.rendered ) || '' ) );
 
 		switch ( key ) {
 
 			case 'featured_image':
 				if ( ! event.featured_image_url ) return '';
-				return '<div class="ce-card-image"><img src="' + event.featured_image_url + '" alt="' + title + '" loading="lazy" /></div>';
+				return '<div class="ce-card-image"><img src="' + escAttr( event.featured_image_url ) + '" alt="' + title + '" loading="lazy" /></div>';
 
 			case 'title': {
 				var tTag = ( context === 'detail' )
@@ -361,10 +378,11 @@
 				if ( ! cats.length ) return '';
 				return '<div class="ce-card-categories">' +
 					cats.map( function( c ) {
-						var style = c.color
-							? ' style="background-color:' + c.color + ';color:' + ceTextColorFor( c.color ) + ';"'
+						var col   = safeColor( c.color );
+						var style = col
+							? ' style="background-color:' + col + ';color:' + ceTextColorFor( col ) + ';"'
 							: '';
-						return '<span class="ce-category-tag"' + style + '>' + decodeEntities( c.name ) + '</span>';
+						return '<span class="ce-category-tag"' + style + '>' + escHtml( decodeEntities( c.name ) ) + '</span>';
 					} ).join( '' ) + '</div>';
 			}
 
@@ -388,17 +406,18 @@
 			const pillHtml = ( categoryPillPosition() === 'image' && cats.length )
 				? '<div class="ce-card-image-pills">' +
 					cats.map( function( c ) {
-						var style = c.color
-							? ' style="background-color:' + c.color + ';color:' + ceTextColorFor( c.color ) + ';"'
+						var col   = safeColor( c.color );
+						var style = col
+							? ' style="background-color:' + col + ';color:' + ceTextColorFor( col ) + ';"'
 							: '';
-						return '<span class="ce-category-tag"' + style + '>' + decodeEntities( c.name ) + '</span>';
+						return '<span class="ce-category-tag"' + style + '>' + escHtml( decodeEntities( c.name ) ) + '</span>';
 					} ).join( '' ) +
 					'</div>'
 				: '';
 
 			if ( event.featured_image_url ) {
 				html += '<div class="ce-card-image">'
-					+ '<img src="' + event.featured_image_url + '" alt="' + escHtml( event.title && event.title.rendered || '' ) + '" loading="lazy" />'
+					+ '<img src="' + escAttr( event.featured_image_url ) + '" alt="' + escAttr( decodeEntities( ( event.title && event.title.rendered ) || '' ) ) + '" loading="lazy" />'
 					+ pillHtml
 					+ '</div>';
 			} else {
@@ -432,16 +451,17 @@
 			const pillHtml = ( categoryPillPosition() === 'image' && cats.length )
 				? '<div class="ce-card-image-pills">' +
 					cats.slice( 0, 1 ).map( function( c ) {
-						var style = c.color
-							? ' style="background-color:' + c.color + ';color:' + ceTextColorFor( c.color ) + ';"'
+						var col   = safeColor( c.color );
+						var style = col
+							? ' style="background-color:' + col + ';color:' + ceTextColorFor( col ) + ';"'
 							: '';
-						return '<span class="ce-category-tag"' + style + '>' + decodeEntities( c.name ) + '</span>';
+						return '<span class="ce-category-tag"' + style + '>' + escHtml( decodeEntities( c.name ) ) + '</span>';
 					} ).join( '' ) +
 					'</div>'
 				: '';
 			html += '<div class="ce-modal-image">'
-				+ '<img src="' + event.featured_image_url
-				+ '" alt="' + decodeEntities( ( event.title && event.title.rendered ) || '' ) + '" />'
+				+ '<img src="' + escAttr( event.featured_image_url )
+				+ '" alt="' + escAttr( decodeEntities( ( event.title && event.title.rendered ) || '' ) ) + '" />'
 				+ pillHtml
 				+ '</div>';
 		}
@@ -463,11 +483,11 @@
 		if ( event.event_url ) {
 			var footerHtml = '<div class="ce-modal-footer">';
 			if ( cfg.interaction === 'page' ) {
-				footerHtml += '<a href="' + event.event_url
+				footerHtml += '<a href="' + escAttr( safeUrl( event.event_url ) )
 					+ '" class="ce-btn ce-btn-primary">' + cfg.i18n.viewDetails + '</a>';
 			}
 			footerHtml += '<div class="ce-modal-share">'
-				+ '<button class="ce-share-btn" data-url="' + event.event_url + '" data-title="' + decodeEntities( ( event.title && event.title.rendered ) || '' ) + '" aria-label="Share this event">'
+				+ '<button class="ce-share-btn" data-url="' + escAttr( event.event_url ) + '" data-title="' + escAttr( decodeEntities( ( event.title && event.title.rendered ) || '' ) ) + '" aria-label="Share this event">'
 				+ '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>'
 				+ '<span class="ce-share-label">Share</span>'
 				+ '</button>'
@@ -488,7 +508,7 @@
 
 	function buildAgendaRow( event ) {
 		var meta  = event.event_meta || {};
-		var title = decodeEntities( ( event.title && event.title.rendered ) || '' );
+		var title = escAttr( decodeEntities( ( event.title && event.title.rendered ) || '' ) );
 		var lang  = document.documentElement.lang || 'en-GB';
 
 		var dateHtml = '';
@@ -539,7 +559,7 @@
 		var imageHtml = '';
 		if ( event.featured_image_url ) {
 			imageHtml = '<div class="ce-agenda-image-col">'
-				+ '<img src="' + event.featured_image_url + '" alt="' + title + '" loading="lazy" />'
+				+ '<img src="' + escAttr( event.featured_image_url ) + '" alt="' + title + '" loading="lazy" />'
 				+ '</div>';
 		}
 
@@ -854,8 +874,8 @@
 				var title = arg.event.title;
 				return {
 					html: '<div class="ce-fc-event">'
-						+ ( time ? '<span class="ce-fc-time">' + time + '</span>' : '' )
-						+ '<span class="ce-fc-title">' + title + '</span>'
+						+ ( time ? '<span class="ce-fc-time">' + escHtml( time ) + '</span>' : '' )
+						+ '<span class="ce-fc-title">' + escHtml( title ) + '</span>'
 						+ '</div>',
 				};
 			},

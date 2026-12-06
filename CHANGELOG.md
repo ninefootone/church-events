@@ -7,6 +7,14 @@ All notable changes to Church Events are documented here.
 ### Security
 - FullCalendar 6.1.11 is now bundled in `assets/vendor/fullcalendar/` instead of loaded from `cdn.jsdelivr.net`, so a compromised CDN can no longer run script on client sites. Same npm file that jsDelivr was serving.
 
+## 1.7.58
+
+### Security
+- Fixed a cross-site scripting (XSS) hole in the front-end event views. Event titles and category names were decoded from HTML entities and then inserted into the page as HTML, so an event named e.g. `&lt;img src=x onerror=...&gt;` in ChurchSuite or Google Calendar would run script for every visitor, including logged-in admins. Titles, category names, image URLs, event links and share-button data are now escaped in the cards, list, modal and calendar views (including the FullCalendar event content).
+- Category colours are only used in inline styles when they are plain hex colours.
+- Feed fetches (ChurchSuite and Google) now use `wp_safe_remote_get()`, which refuses private/local addresses and unsafe redirects. Previously the "public address" check only ran when the setting was saved.
+- "Clear Event Cache" now checks the user can manage options, as well as the nonce.
+
 ## 1.7.57
 
 ### Added
