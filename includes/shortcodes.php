@@ -14,7 +14,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-// FullCalendar version to load from CDN
+// Bundled FullCalendar version (assets/vendor/fullcalendar/). See the README
+// there before upgrading.
 define( 'CE_FULLCALENDAR_VERSION', '6.1.11' );
 
 /**
@@ -63,11 +64,13 @@ function ce_enqueue_frontend_assets() {
 		wp_add_inline_style( 'church-events', ce_elementor_mobile_fix_css() );
 	}
 
-	// FullCalendar from CDN — only if calendar shortcode is present
+	// FullCalendar, bundled locally rather than loaded from a CDN so a
+	// compromised CDN cannot run script on client sites. Only if the
+	// calendar shortcode is present.
 	if ( $has_calendar ) {
 		wp_enqueue_script(
 			'fullcalendar',
-			'https://cdn.jsdelivr.net/npm/fullcalendar@' . CE_FULLCALENDAR_VERSION . '/index.global.min.js',
+			CE_PLUGIN_URL . 'assets/vendor/fullcalendar/index.global.min.js',
 			array(),
 			CE_FULLCALENDAR_VERSION,
 			true
