@@ -29,6 +29,7 @@ add_action( 'admin_menu', 'ce_add_settings_page' );
 function ce_handle_clear_cache() {
 	if (
 		isset( $_POST['ce_clear_cache'] ) &&
+		current_user_can( 'manage_options' ) &&
 		check_admin_referer( 'ce_clear_cache_action', 'ce_clear_cache_nonce' )
 	) {
 		ce_clear_rest_cache();

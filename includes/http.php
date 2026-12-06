@@ -33,7 +33,9 @@ function ce_remote_get_retry( $url, $args = array() ) {
 	$response = null;
 
 	for ( $attempt = 0; $attempt <= $retries; $attempt++ ) {
-		$response = wp_remote_get( $url, $args );
+		// wp_safe_remote_get() refuses private/local addresses and unsafe redirects,
+		// so a feed URL can't be pointed at the server's own network.
+		$response = wp_safe_remote_get( $url, $args );
 
 		$ok = ! is_wp_error( $response )
 			&& (int) wp_remote_retrieve_response_code( $response ) === 200;
