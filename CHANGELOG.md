@@ -2,7 +2,7 @@
 
 All notable changes to Church Events are documented here.
 
-## Unreleased
+## 1.7.59
 
 ### Security
 - FullCalendar 6.1.11 is now bundled in `assets/vendor/fullcalendar/` instead of loaded from `cdn.jsdelivr.net`, so a compromised CDN can no longer run script on client sites. Same npm file that jsDelivr was serving.
