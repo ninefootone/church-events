@@ -2,6 +2,14 @@
 
 All notable changes to Church Events are documented here.
 
+## 1.7.60
+
+### Fixed
+- ChurchSuite import now looks 12 months ahead. Without `date_end` the embed feed only returned ~3–4 months, so later events never appeared. A `date_end` already in the feed URL is left alone.
+
+### Added
+- Warning in the sync log and Settings "last sync" message when the feed returns as many events as its `per_page` limit (i.e. it was probably cut off). Trashing of removed events is skipped for that sync so a truncated feed can't delete real events.
+
 ## 1.7.59
 
 ### Security

@@ -125,6 +125,12 @@ function ce_run_churchsuite_import() {
 		return array( 'imported' => 0, 'updated' => 0, 'skipped' => 0, 'errors' => 0 );
 	}
 
+	// Without date_end, ChurchSuite's embed feed only returns ~3-4 months ahead.
+	// Append a rolling 12-month window unless the configured URL sets its own.
+	if ( strpos( $url, 'date_end=' ) === false ) {
+		$url = add_query_arg( 'date_end', gmdate( 'Y-m-d', strtotime( '+12 months' ) ), $url );
+	}
+
 	// Concurrency guard — bail if another ChurchSuite import is already running, so
 	// overlapping cron + manual "Sync Now" runs can't each insert the full feed. The
 	// transient self-expires as a safety net.
@@ -152,6 +158,20 @@ function ce_run_churchsuite_import() {
 
 	$counts = array( 'imported' => 0, 'updated' => 0, 'skipped' => 0, 'errors' => 0, 'trashed' => 0 );
 
+	// Detect a feed truncated by per_page: ChurchSuite cuts off silently when the
+	// result count reaches the cap, so later events would simply vanish.
+	$cap_warning = '';
+	$url_query   = array();
+	wp_parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $url_query );
+	$per_page_cap = isset( $url_query['per_page'] ) ? (int) $url_query['per_page'] : 0;
+	if ( $per_page_cap > 0 && count( $events ) >= $per_page_cap ) {
+		$cap_warning = sprintf(
+			'WARNING: feed returned %d events, the per_page limit — later events are probably missing. Raise per_page in the feed URL.',
+			count( $events )
+		);
+		ce_log( $cap_warning );
+	}
+
 	// Build a list of identifiers present in the feed
 	$feed_identifiers = array();
 
@@ -177,14 +197,19 @@ function ce_run_churchsuite_import() {
 		}
 	}
 
-	// Trash any WordPress events from ChurchSuite that are no longer in the feed
-	$trashed = ce_trash_removed_events( $feed_identifiers );
+	// Trash any WordPress events from ChurchSuite that are no longer in the feed.
+	// Skipped when the feed hit its per_page cap: a truncated feed isn't proof
+	// that the missing events were deleted in ChurchSuite.
+	$trashed = $cap_warning ? 0 : ce_trash_removed_events( $feed_identifiers );
 	$counts['trashed'] = $trashed;
 
 	$summary = sprintf(
 		'ChurchSuite import complete. Imported: %d, Updated: %d, Skipped: %d, Trashed: %d, Errors: %d',
 		$counts['imported'], $counts['updated'], $counts['skipped'], $counts['trashed'], $counts['errors']
 	);
+	if ( $cap_warning ) {
+		$summary .= ' ' . $cap_warning;
+	}
 
 	ce_log( $summary );
 
